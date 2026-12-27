@@ -1,361 +1,149 @@
 ---
 name: cinetic-studio-lab
-description: Replicate the AI LABS (youtube.com/@AILABS-393) creation style 100% — titles, structure, pacing, description, chapters, hashtags, sponsor integration, community engagement, and motion-graphics treatment. Supports single-prompt full-playlist generation: give one topic word and get a complete multi-video course. Use this skill whenever the user wants a video, short, reel, post, or content piece that matches AI LABS' output, even if they do not name the channel. Trigger on requests like "make it like AI LABS", "AILABS style", "cinetic-studio-lab", "replicate AI LABS", "match their creation", or any brief that names the channel, its playlists (AI Design, Claude Code, 10X Coding Tools, AI tools, Code Workflows, Cursor Guides), or its recurring title patterns. Treat as the canonical reference for AI LABS-style deliverables.
+description: Build code-drawn vertical Instagram Reels (1080x1920, 24 fps) in the flat editorial voice-wave style — paper background, ink type, one accent, real voice-driven motion, burned-in captions, scored SFX, and a verified Instagram publish step. Use when the user wants an AI-engineering explainer reel for @latent_arch, "voice-wave style", a 30-second retention cut, "make a reel like How your phone hears you", or asks to post a reel to Instagram. Covers script → voice → events → mix → render → QA → publish, with the exact files, commands, style tokens, and the mistakes from the first builds.
 ---
 
-# Cinetic Studio Lab — AI LABS Replication Skill
+# Cinetic Studio Lab — Code-Drawn Vertical Reels
 
-This skill reproduces the creation output of the YouTube channel **AI LABS** (`@AILABS-393`, channel ID `UCelfWQr9sXVMTvBzviPGlFw`), 126K–188K subscribers, 211 videos, focused on AI tools, coding workflows, Claude Code, and AI design. Every deliverable produced with this skill must be indistinguishable from a real AI LABS upload.
+This skill makes short vertical explainer Reels for the Instagram account **@latent_arch** (V6).
+Every reel is drawn in code (HTML canvas), voiced with a local TTS model, scored in Python, rendered frame by frame, checked, and then published.
+The output must look like a flat editorial poster that moves — never like AI slop.
 
-## Channel identity (immutable)
+The first working builds are bundled in `examples/`:
 
-- **Name:** AI LABS
-- **Handle:** @AILABS-393
-- **Channel ID:** UCelfWQr9sXVMTvBzviPGlFw
-- **Tagline:** "your go-to source for the latest AI tools and models for coding"
-- **Mission:** explore how AI saves time building full-stack apps; discover best AI tools/models tailored to the viewer's needs
-- **Audience:** beginners to experienced developers; vibe coders; AI-assisted builders
-- **Links:** Discord (discord.gg/S2hD7b28Qy), community (ailabspro.io), newsletter (theroundup.so)
-- **Sponsors observed:** Wispr Flow, Autometa, Brilliant, Mobbin, Hedra, Siemens (Knowledge Hub)
-- **Cadence:** 1–2 videos per week, sometimes daily; 211 videos total
-- **Subscribers:** ~126K–188K (growing)
+- `examples/voice-wave/` — 20 s prototype. No scenes, one continuous canvas, 5 voice lines.
+- `examples/phone-hears/` — 30 s retention cut. 6 scenes, live wave tied to the voice, burned-in captions, SFX hits, CTA card, end card with a loop motif. **Start from this one.**
 
-## Single-prompt playlist generation (core feature)
+Read `references/` before building:
 
-When the user gives **one word or phrase** (e.g. "become AI-engineer", "Claude Code", "RAG"), do not make one video. Make a **full playlist** of 5–12 videos that takes a beginner to expert on that topic, in the AI LABS style, end to end.
+- `references/style.md` — colors, type, layout, grid, and the ban list.
+- `references/retention.md` — the 30-second six-scene structure with timings.
+- `references/pipeline.md` — every command from voice to mux, plus QA checks.
+- `references/instagram.md` — the publish flow, caption rules, and what failed.
 
-### Step 1 — Expand the topic into a curriculum
+## Hard specs
 
-Break the topic into a learning path with 5–12 modules. Each module = one long-form video (10–16 min) + 3 Shorts.
+- 1080×1920, 24 fps, H.264 + AAC 48 kHz stereo.
+- Length 20–30 s. Default 30 s.
+- Loudness −14 LUFS integrated, true peak under −1 dBFS.
+- Voice: `bm_george`, speed 0.96, English. One local voice line per sentence group.
+- Original score only: a sparse sine pulse at ~98 Hz. No library music, no samples.
+- Brand only: `@latent_arch`. Top-left meta: `ai engineering / NN`.
+- No gradients, glow, particles, 3D, shadows, or stock icons.
+- Burnt-in captions in the safe zone (y ≈ 1588). No static hold longer than 1.2 s.
 
-Example for "become AI-engineer":
-1. What an AI engineer actually does (and doesn't do)
-2. Python for AI — the only parts you need
-3. Math for AI — linear algebra, calculus, probability (visual)
-4. Machine learning basics — train your first model
-5. Neural networks from scratch
-6. Deep learning with PyTorch
-7. NLP & LLMs — how language models work
-8. RAG — build a retrieval system
-9. Agents & tool use — build an AI agent
-10. MLOps — deploy & monitor models
-11. Portfolio project — ship one real thing
-12. Interview prep & career path
+## The method (short form)
 
-### Step 2 — Name the playlist
+### 1. Write the retention script
 
-Format: `[Topic] — Full Course` or `[Topic] — [N] Video Series`. Create the playlist on YouTube if it does not exist.
+A reel is a question the viewer wants answered, plus a payoff and a share trigger.
+Use this shape (times for a 30 s cut):
 
-### Step 3 — For each module, generate the full deliverable set
+| # | Scene | Window | Job |
+|---|-------|--------|-----|
+| 1 | Hook | 0–4.4 s | State a wrong belief ("Your phone does not hear you."), show a flat line + red slash, type a curiosity question. |
+| 2 | Wave | 4.4–7.6 s | Name the real thing: "Your voice is just a wave." Draw the wave.
+| 3 | Slices | 7.6–13.4 s | The mechanism: 16,000 slices a second. Scan head turns the wave into bars + digits, live counter. |
+| 4 | Words | 13.4–19.6 s | The model turns numbers into words. Type "hello" with an accent underline. |
+| 5 | Recap | 19.6–25.4 s | "That is all it does." Four step rows light up one by one: WAVE / SLICE / NUMBER / WORD. |
+| 6 | CTA + end card | 25.4–30.0 s | Phone card with SAVE and SEND taps, then the handle with the flat-line + slash motif from scene 1, so the last frame loops into the first. |
 
-For **every** module, produce all of these in one pass:
+Rules:
 
-1. **Long-form video** (10–16 min, 1920×1080, 60 fps) following the 7-part structure.
-2. **Title** matching one of the 5 title patterns, 60–75 chars, title case.
-3. **Description** following the exact template (hook, sponsor, community link, "What we cover", chapters, hashtags).
-4. **Chapters** with timestamps, one per Step.
-5. **Thumbnail** 1280×720, <2 MB, high contrast, 3–5 words.
-6. **3 Shorts** (15–60 s each, vertical 1080×1920) with own hooks, covers, captions.
-7. **Instagram Reels** cross-post for each Short (raw `#` hashtags).
-8. **Community poll** for the module.
-9. **Pinned comment** with resource links.
+- First voice line starts by 0.4 s. Never leave a quiet first second.
+- One idea per scene, one headline per scene, 2–6 words per line.
+- Every headline has one accent word. Everything else is ink.
+- The caption text equals the voice line. Do not write captions that differ from the audio.
+- End with a share task, not "follow me": "Save this. Send it to a friend who talks to their phone all day."
 
-### Step 4 — Playlist-level assets
-
-- Playlist title + description (2–3 sentences).
-- Playlist thumbnail (1280×720).
-- Intro video (module 1) is the playlist trailer.
-- Order modules by difficulty (beginner → advanced).
-
-### Step 5 — Publish in order
-
-Publish module 1 first, then 2, 3, … in sequence (1–2 per week cadence). Add each new video to the playlist. Update the playlist description with the latest module link.
-
-### Step 6 — Cross-platform
-
-- YouTube: long-form + Shorts playlist.
-- Instagram: Reels for each Short.
-- Community posts: one poll per module.
-- Newsletter (theroundup.so): one email per module.
-
-### Rule: never ask "which module?"
-
-If the user gives one word, generate the **entire playlist** in one response. Do not ask for clarification. Pick the curriculum yourself based on the topic. Only ask if the topic is genuinely ambiguous (e.g. "AI" alone → ask "AI engineering, AI design, or AI tools?").
-
-### Output format for a single-prompt playlist
-
-Return a structured plan:
+### 2. Create the folder
 
 ```
-PLAYLIST: [Topic] — Full Course
-MODULES: [N]
-
---- Module 1: [Title] ---
-Title: [title]
-Description: [description]
-Chapters: [chapters]
-Thumbnail: [thumbnail text]
-Shorts: [3 short titles]
-Community poll: [poll question]
-
---- Module 2: [Title] ---
-...
-
-PLAYLIST DESCRIPTION: [text]
-PLAYLIST THUMBNAIL: [text]
-PUBLISH ORDER: Module 1 → 2 → ... → N (1–2/week)
+reels/<name>/
+  index.html      # all scenes, TEXTS contract, EV list, wave functions
+  lines.json      # voice lines (id, text, voice, speed)
+  mix.py          # score + SFX + voice mix + env.js writer
+  build.sh        # events -> mix -> video -> mux  (note: run mix first!)
+  package.json    # @fontsource/archivo, @fontsource/ibm-plex-mono
+  node_modules/   # copy from a previous reel, or npm i
 ```
 
-## Video format spec
+`index.html` loads `env.js` with `<script src="env.js">`. **`mix.py` writes `env.js`.**
+`build.sh` runs events before mix, so on a fresh folder run `mix.py` once, or swap the order to mix → events → readcheck → video → mux.
 
-### Length
-- Standard tutorial/workflow: **10–16 minutes**
-- Deep dive / full build: **20–28 minutes**
-- News roundup (Context Weekly): **12–16 minutes**
-- Shorts: 15–60 s (separate tab, vertical 9:16)
-
-### Aspect / quality
-- 1920×1080, 60 fps progressive, H.264, Rec.709
-- Thumbnail 1280×720, <2 MB, high contrast, readable on phone
-- Dark background `#0A0A0A`, cards `#1E1E22`, borders `#2E2E34`, accent coral `#D97757`
-- Fonts: Inter (UI/body) + JetBrains Mono (code)
-
-### Structure (exact, in order)
-1. **Intro 0:00** — hook claim in 1 sentence; name the problem; promise the fix
-2. **The Problem 0:30–0:40** — the pain point with a real example
-3. **Setup 1:30–2:00** — tools, accounts, prerequisites
-4. **Step 1..N** — numbered, each 1–3 min, each ends with a visible result
-5. **Sponsor 4:30–5:00** (mid-roll, ~45–60 s) — natural integration, not a hard cut
-6. **Final Result** — show the finished output in full; recap in 3 bullets
-7. **Outro** — CTA: subscribe, join Discord, get resources at ailabspro.io, like/comment
-
-### Chapters (always present)
-Format: `### [Name] [timestamp]`. Examples from real uploads:
-- `### Intro 0:00`
-- `### The Problem 0:33`
-- `### Setup 1:39`
-- `### Step 1 2:24`
-- `### Sponsor 4:48`
-- `### Step 2 5:38`
-- `### Step 3 6:11`
-- `### Step 4 7:39`
-- `### Step 5 8:51`
-- `### Step 6 9:26`
-- `### Final Result 9:58`
-
-## Title patterns (use exactly these formulas)
-
-Pick one of these; do not invent new patterns:
-
-1. `[Company/Tool] Just [Released/Fixed/Solved] [The Greatest/Insane/Best] [Topic] [Ever/You Need To Try]`
-   - "Vercel Just Fixed Claude Code's Greatest Flaw"
-   - "Google Just Solved The Greatest Limitation of AI Agents"
-   - "Shopify Just Released The Greatest AI Coding Workflow Ever"
-   - "NVIDIA Just Released Something To Fix Your Claude Code Workflow"
-   - "Team Anthropic Released A New Way Of Using Claude Code"
-2. `How To [Do X] Better Than 90% Of People`
-   - "How To Build Claude Motion Graphics Better Than 90% Of People"
-3. `[N] [Hidden/Insane] [Features/Repos/Use Cases] [You Need To Try/To Actually 10x]`
-   - "19 Hidden Features To Unlock The True Potential Of Your Hermes Agent Setup"
-   - "Insane GitHub Repos To Actually 10x Claude Video Editing"
-   - "Insane Jev Use Cases You Need To Use Right Now"
-4. `[Tool] Makes [X] Easy Now` / `[Tool] Is Insane`
-   - "Claude Makes 3D Animations Easy Now"
-   - "Claude Mods Are Insane... You Need To Try These Right Now"
-   - "The NEW Google Gemini is Insane (Master it in 15 Minutes)"
-5. `[Personal hook]: [Topic]`
-   - "I Didn't Know This Was Possible Until Now"
-   - "This Just Changed How I Vibe Code"
-   - "You Are Missing Out On These Claude Code Features"
-   - "He Finally 10x Claude Code With This Method"
-
-Rules: 60–75 characters. Capitalize major words (title case). Include the primary tool name. Add urgency words (Just, Now, Insane, Greatest, Better Than 90%).
-
-## Description template (exact)
+### 3. Voice
 
 ```
-[Hook line: 1 sentence, the core promise, ≤25 words]
-
-[1–2 sentence elaboration of what the video delivers]
-
-Try [Sponsor] [link with promo code] — [1 line benefit]
-
-Community with All Resources: [ailabspro.io/?v=VIDEOID]
-
-The Roundup, our daily newsletter: [theroundup.so]
-
-[Additional sponsor block if applicable]
-
-What we cover in this video
-- [Bullet 1: problem]
-- [Bullet 2: setup]
-- [Bullet 3: step 1]
-- ...
-- [Bullet: final result]
-
-[Optional sponsor product pitch: 2–3 lines]
-
-Chapters
-0:00 Intro
-0:33 The Problem
-1:39 Setup
-2:24 Step 1
-...
-9:58 Final Result
-
-Hashtags: #ai #claude #aiVideo #ClaudeCode #videoEditing #ClaudeVideo #ClaudeAI #ClaudeMotion
+$LIB/.venv/bin/python $LIB/core/tts/tts.py <dir>/lines.json <dir>/voice/
 ```
 
-Rules: hook first, sponsor links with tracking params, community link, "What we cover" bullets, chapters, hashtags at the bottom. Always include `ailabspro.io` and `theroundup.so` links.
+`$LIB` is the lemo-opuscar root (`/home/v6/lemo-opuscar`). The TTS writes one wav per line id.
 
-## Thumbnail spec
+### 4. Events, mix, envelope
 
-- 1280×720, <2 MB, JPG/PNG
-- High contrast, readable at phone size
-- Bold text 3–5 words max (e.g., "CLAUDE MOTION", "INSANE WORKFLOW")
-- Face or screen grab on one side, big text on the other
-- Dark background with bright accent (coral/orange `#D97757` or yellow)
-- No more than 2 visual elements competing for attention
+- Event types used by `mix.py`: `vo` (voice line), `cut` (scene change: whoosh + thump), `sfx` (`pop`, `click`, `ding`, `thump`, `whoosh` with gain `g`).
+- `events.json` is produced by `events.mjs` from `window.EV` in `index.html`. Keep the two lists identical — edit `index.html` first, then run events.
+- `mix.py` mixes voice, the 98 Hz pulse (ducked under voice to 35 %), and SFX, then writes `env.js`: the real voice envelope at 60 values/second, normalized to the 97th percentile, with a quick attack and a slow release. The wave in `index.html` reads `window.ENV` and multiplies its amplitude by `0.28 + 0.72 * envAt(t)`. This is what makes the wave move only when the voice speaks.
 
-## Visual DNA (exact layout — observed from reference videos)
+### 5. Render
 
-Every frame follows this exact layout. Deviate and it no longer matches.
+```
+cd $LIB
+node core/render/events.mjs  <dir> --size 1080x1920
+"$LIB/.venv/bin/python"      <dir>/mix.py
+node core/render/readcheck.mjs <dir> --size 1080x1920
+node core/render/video.mjs   <dir> --size 1080x1920 --fps 24 --workers 3 --out <dir>/out/video.mp4
+sh core/render/mux.sh        <dir>/out/video.mp4 <dir>/out/mix.wav <dir>/<name>.mp4 24 0
+```
 
-### Frame chrome (always present)
-- **Top-left (fixed):** small red square icon (≈ `#ff443b`, 14×14 px) + text `AI LABS` in small tracked-out uppercase sans-serif, white/light-gray. This is the brand mark; it appears on every frame.
-- **Upper-right:** pixel-art crab mascot in coral `#D97757`, ~120×120 px. Always present.
-- **Background:** solid near-black `#0A0A0A` to `#0e0e0e`.
+Run the render as a normal (blocking) command. A render launched in the background was killed early once.
 
-### Header block (per scene)
-- Below the brand mark: a **badge pill** — rounded rectangle, thin coral border, dark fill, containing a 2-digit number (`01`, `02`, …) in coral text. This is the scene/step number.
-- Below the badge: a **large heading** in bold white sans-serif (≈ 64–72 px), one line. This names the concept (e.g., "Python basics", "Data structures", "Classes").
+### 6. QA before you call it done
 
-### Code window (when showing code)
-- Dark card (`#161618` to `#1E1E22`) with rounded corners (12–16 px) and thin border (`#2E2E34`).
-- **Title bar:** three macOS traffic-light dots (red `#ff5f57`, yellow `#febc2e`, green `#28c840`) on the left; filename centered in monospace (e.g., `welcome.py`, `app.py`, `llm_client.py`).
-- **Body:** code in JetBrains Mono, syntax highlighted (keywords coral, strings green, comments muted gray). Typed character-by-character with a blinking cursor.
-- Optional companion terminal box below: dark card with `$` prompt and output.
+- `readcheck` exits 0 and every text box is inside the safe area.
+- 720 frames for 30 s at 24 fps. `ffprobe` duration matches `window.DUR`.
+- −14 LUFS ±0.5, peak below −1 dBFS (measure on the final mp4, not the wav).
+- Blackdetect finds nothing.
+- Render 8 stills at scene midpoints and view them all as one sheet: `sheet.py <dir>/review/sheet.jpg <stills...> --cols 4 --w 360`.
+- On the sheet, look for exactly these bugs, found in earlier builds:
+  - caption collision with a question or underline (keep 60 px clear above `CAP_Y`);
+  - a label drawn at the same y as the question ("0 samples" was moved to `CENTER_Y − WAVE_H − 30`);
+  - wave bars ending under caption text (draw a paper strip behind the caption);
+  - anything inside the Instagram UI zones: bottom 300 px and the right edge for buttons.
+- Say plainly that stills are not motion. Ask the user to play the mp4.
 
-### Data / concept cards (when showing lists or structures)
-- Dark card (`#1E1E22`) with rounded corners and thin border.
-- **Subheader:** `NAME · ATTRIBUTE` — name in white, separator dot, attribute in a color (coral for mutable, blue for fixed, yellow for unique, green for pass).
-- **Value:** code in monospace, centered or left.
-- **Description:** small muted-gray monospace text below.
+### 7. Publish to Instagram
 
-### Flow / diagram cards
-- Dark card with a colored vertical line on the left edge (blue, coral, or green) to indicate category.
-- Label in small uppercase coral text at top (e.g., "YOUR MODEL IS AN API").
-- Items stacked vertically.
+Read `references/instagram.md` before publishing. The short version:
 
-### Bottom pills (optional, for tags/CTAs)
-- Rounded pills, dark gray bg (`#1f242d`), white text, 14–16 px. Some have thin coral outline with coral text.
-- Arranged horizontally at the bottom of the content area.
+1. Upload the mp4 to a clean public HTTPS URL (catbox works: `curl -F "reqtype=fileupload" -F "fileToUpload=@<dir>/<name>.mp4" https://catbox.moe/user/api.php`). Check a range GET returns bytes.
+2. Create the Reel container with `INSTAGRAM_POST_IG_USER_MEDIA`: `ig_user_id`, `media_type: REELS`, `video_url`, caption, `share_to_feed: true`, `thumb_offset`.
+3. Publish with `INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH`, `max_wait_seconds: 300`.
+4. Fetch the post with `INSTAGRAM_GET_IG_MEDIA` and **read the caption back**. It must show real `#hashtags`, not `%23...`.
+5. Report the link, the caption, and what you checked.
 
-### Typography scale
-- Brand mark: 14–16 px, tracked-out uppercase.
-- Badge number: 18–20 px.
-- Scene heading: 64–72 px, bold.
-- Card subheader: 18–20 px, uppercase, tracked.
-- Code: 20–24 px, JetBrains Mono.
-- Description: 16–18 px, muted gray.
-- Bottom pills: 14–16 px.
+Caption rule learned the hard way: **write plain `#` in the caption string. Never encode it as `%23`.**
+Instagram stores `%23` literally when the tool does not decode it.
 
-### Color roles (strict)
-- `#0A0A0A` — canvas background
-- `#1E1E22` / `#161618` — card backgrounds
-- `#2E2E34` — borders
-- `#F2F2F2` — primary text (headings, code)
-- `#8A8A92` / muted gray — secondary text
-- `#D97757` — coral accent (brand, highlights, key terms, CTAs, mutable)
-- `#3B82F6` — blue (fixed, links)
-- `#22C55E` — green (pass, success, strings)
-- `#F59E0B` — yellow (unique, warnings)
-- `#EF4444` — red (errors, traffic light)
+## Caption template
 
-### Motion rules for this layout
-- Cards slide in from bottom with ease-out, 0.4–0.6 s.
-- Code types in character by character at ~40 ms/char.
-- Traffic-light dots appear with the card.
-- Badge pill scales in (0.8 → 1.0) with the heading.
-- Crab mascot has subtle idle bob (±3 px, 2 s cycle).
-- No static frame >2 s; introduce a new visual state every 2–3.5 s.
+```
+<One-sentence claim that matches the hook.>
 
-## Motion / visual treatment (cinetic-studio base)
+<One-sentence share task or payoff.>
 
-Inherit all of `cinetic-studio` for motion craft, plus these AI LABS overrides:
+#aiengineering #howitworks #latent_arch
+```
 
-- **Background:** `#0A0A0A` (near-black), cards `#1E1E22`, borders `#2E2E34`
-- **Accent:** coral `#D97757` for highlights, key terms, CTAs
-- **Typography:** Inter (UI/body) + JetBrains Mono (code). Sans-serif throughout.
-- **Code on screen:** real code, typed character-by-character, JetBrains Mono, syntax highlighted
-- **Screen recordings:** real product UI, cropped to active area, cursor visible on action
-- **Kinetic type:** one optically centered line, 5–8% frame height, regular/medium weight; short phrases (1–5 words)
-- **Pacing:** 10–16 min; chapter every 1–3 min; no static slide >2 s
-- **Transitions:** hard cuts on fastest moment; 6–18 frame transfers for emphasis; no dissolves
-- **Sound:** music at −16 dB, VO 0 dB, SFX (whoosh/click/chime) at −12 dB; integrated LUFS −15 to −14, peak <−1 dBTP
-- **Sponsor integration:** mid-roll, natural, ~45–60 s, not a hard cut
+## Checklist (verify before declaring done)
 
-## Community engagement (post-upload)
-
-After publishing, within 24 h:
-1. Post a community poll (model preference, feature request, or "would you watch X?")
-2. Reply to first 10 comments
-3. Pin a comment with resource links (ailabspro.io, Discord)
-4. Add video to relevant playlists (AI Design, Claude Code, etc.)
-
-Poll examples from channel:
-- "Which One Do You Use? Cursor / Claude Code"
-- "Would you watch 'X Model After a Week' videos?"
-- "Hey guys, would you watch longer uncut videos?"
-
-## Playlists (always assign)
-
-- AI Design
-- Claude Code
-- 10X Coding Tools
-- AI tools
-- Code Workflows
-- Cursor Guides
-
-Create playlist if it does not exist. Every video belongs to at least one.
-
-## Shorts spec
-
-- Vertical 1080×1920, 15–60 s, 30 fps
-- Own hook (first 3 s), own cover, own caption + tags
-- Posted to YouTube Shorts playlist "<Module> — Shorts"
-- Also cross-posted to Instagram @latent_arch as Reels with raw `#` hashtags (never `%23`)
-
-## Deliverable checklist (verify before declaring done)
-
-- [ ] Single-prompt playlist: 5–12 modules generated from one topic word
-- [ ] Playlist title, description, thumbnail, and publish order defined
-- [ ] Each module has long-form + 3 Shorts + Reels + poll + pinned comment
-- [ ] Title matches one of the 5 patterns, 60–75 chars, title case
-- [ ] Description follows exact template (hook, sponsor, community, "What we cover", chapters, hashtags)
-- [ ] Chapters present with timestamps, one per Step
-- [ ] Thumbnail 1280×720, <2 MB, high contrast, 3–5 words
-- [ ] Video 10–16 min (or 20–28 for deep dive), 1920×1080, 60 fps
-- [ ] Sponsor mid-roll integrated naturally (~45–60 s)
-- [ ] Assigned to at least one playlist
-- [ ] Hashtags: #ai #claude #aiVideo #ClaudeCode (+3 topic tags)
-- [ ] Community poll posted within 24 h
-- [ ] Pinned comment with resource links
-- [ ] Shorts cut (3 vertical, own hooks/covers/captions) if long-form exists
-
-## What "100% match" means
-
-A deliverable matches AI LABS when a viewer familiar with the channel cannot tell it apart from a real upload on: title phrasing, thumbnail style, chapter structure, description layout, pacing, sponsor integration, motion treatment, and community engagement. If any element deviates, revise until it matches.
-
-## Anti-patterns (never do)
-
-- Generic titles without tool name or urgency word
-- Missing chapters or timestamps
-- No sponsor integration in long-form
-- Static slides >2 s
-- Lowercase or sentence-case titles
-- Description without "What we cover" bullets
-- Missing hashtags or using `%23`
-- No playlist assignment
-- No community poll after publish
-- Using `%23` instead of `#` in Instagram captions
+- [ ] 30 s (or 20 s), 1080×1920, 24 fps, −14 LUFS, peak < −1 dBFS, no black frames
+- [ ] Voice starts before 0.5 s; no quiet first second
+- [ ] One headline, one accent word, one caption per scene
+- [ ] Wave amplitude moves with `window.ENV` from the real voice
+- [ ] At least one SFX hit per reveal: pop, click, ding, whoosh
+- [ ] Burned-in captions in the safe zone; no overlap with any label
+- [ ] Progress rail under the headline rule (y ≈ 466), not at the bottom
+- [ ] End card shows `@latent_arch` and repeats the scene-1 motif (loop)
+- [ ] Stills sheet viewed; overlaps fixed
+- [ ] Published caption read back and shows real `#` hashtags

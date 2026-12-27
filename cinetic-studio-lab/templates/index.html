@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>How your phone hears you — retention cut</title>
+<style>
+@font-face{font-family:"Archivo";font-weight:400;src:url('/@film/node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:"Archivo";font-weight:600;src:url('/@film/node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:"Plex Mono";font-weight:400;src:url('/@film/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:"Plex Mono";font-weight:500;src:url('/@film/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2')}
+html,body{margin:0;background:#f1eee5}canvas{display:block}
+</style></head>
+<body><canvas id="c"></canvas>
+<script src="env.js"></script>
+<script type="module">
+const W = innerWidth, H = innerHeight;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const g = cv.getContext('2d');
+const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeInOut = p => p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2) / 2;
+window.DUR = 30.0;
+const SANS = (w,s) => `${w} ${s}px "Archivo"`;
+const MONO = (w,s) => `${w} ${s}px "Plex Mono"`;
+
+const PAPER = '#f1eee5';
+const INK = '#141414';
+const MUTED = '#6b6860';
+const ACCENT = '#e8452c';
+const M = 90;
+
+const CENTER_Y = 1040;
+const WAVE_H = 300;
+
+// scene windows
+const SEGS = [
+  {id:'s1', s:0.0,  e:4.4 },
+  {id:'s2', s:4.4,  e:7.6 },
+  {id:'s3', s:7.6,  e:13.4},
+  {id:'s4', s:13.4, e:19.6},
+  {id:'s5', s:19.6, e:25.4},
+  {id:'s6', s:25.4, e:30.0},
+];
+const VO = [0.4, 4.6, 7.7, 13.5, 19.8, 25.5];
+
+// captions (burned in, safe zone above 1600)
+const CAPS = [
+  {s:0.0,  e:4.4,  text:'Your phone does not hear you.'},
+  {s:4.4,  e:7.6,  text:'Your voice is just a wave.'},
+  {s:7.6,  e:13.4, text:'It cuts that wave into sixteen thousand tiny slices every second.'},
+  {s:13.4, e:19.6, text:'Each slice becomes a number. A model turns the numbers into words.'},
+  {s:19.6, e:25.4, text:'That is all it does. Wave. Slice. Number. Word.'},
+  {s:25.4, e:30.0, text:'Save this. Send it to a friend.'},
+];
+const CAP_Y = 1588;
+
+// voice envelope (60 samples/second) written by mix.py
+function envAt(t) {
+  const a = window.ENV;
+  if (!a || !a.length) return 0.6;
+  const i = clamp(Math.floor(t * 60), 0, a.length - 1);
+  return a[i];
+}
+
+// live wave shape (moves with time)
+function waveAmp(x, t) {
+  const xn = x / W; // 0..1
+  const env = 0.25 + 0.75 * Math.pow(Math.sin(Math.PI * clamp(xn)), 0.8);
+  const a = Math.sin(x * 0.021 + t * 2.4) * 0.5
+          + Math.sin(x * 0.047 - t * 1.9 + 1.3) * 0.3
+          + Math.sin(x * 0.013 + t * 1.3 + 0.7) * 0.2;
+  const breathe = 0.82 + 0.18 * Math.sin(t * 3.1 + xn * 6.0);
+  // tied to the real voice level
+  const v = 0.28 + 0.72 * envAt(t);
+  return a * env * WAVE_H * breathe * v;
+}
+
+// headline with optional accent word
+function headline(lt, lines) {
+  const y0 = 268, dy = 104;
+  const rise = (1 - easeOut(clamp(lt / 0.3))) * 24;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = SANS(600, 96);
+  lines.forEach((ln, i) => {
+    let x = M;
+    for (const part of ln) {
+      g.fillStyle = part.a ? ACCENT : INK;
+      g.fillText(part.t, x, y0 + i * dy + rise);
+      x += g.measureText(part.t).width;
+    }
+  });
+  g.fillStyle = 'rgba(20,20,20,0.14)';
+  g.fillRect(M, 430, W - 2*M, 2);
+}
+
+function pulseRings(t, x, y) {
+  for (const ev of VO) {
+    const dt = t - ev;
+    if (dt >= 0 && dt < 0.7) {
+      g.save();
+      g.globalAlpha = 1 - dt / 0.7;
+      g.strokeStyle = ACCENT; g.lineWidth = 3;
+      g.beginPath(); g.arc(x, y, 16 + dt * 150, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+  }
+}
+
+function drawWaveRight(scan, t, ampScale) {
+  g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round';
+  g.beginPath();
+  let started = false;
+  for (let x = Math.max(scan, M); x <= W - M; x += 4) {
+    const y = CENTER_Y - waveAmp(x, t) * ampScale;
+    if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
+  }
+  g.stroke();
+}
+
+function drawBars(scan, t, xEnd) {
+  const step = 18;
+  for (let x = M; x < Math.min(scan, xEnd); x += step) {
+    const a = waveAmp(x, t);
+    const jitter = 1 + 0.18 * Math.sin(t * 9 + x * 0.05);
+    const grew = clamp((scan - x) / 120);
+    g.strokeStyle = INK; g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(x + step/2, CENTER_Y - a * grew * jitter);
+    g.lineTo(x + step/2, CENTER_Y + a * grew * jitter);
+    g.stroke();
+  }
+}
+
+function drawDigits(scan, t) {
+  const step = 18;
+  g.font = MONO(400, 18); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  for (let x = M + step * 2; x < Math.min(scan, W - M); x += step * 3) {
+    const ph = (t * 1.4 + x * 0.013) % 1;
+    const a = waveAmp(x, t);
+    const dir = a >= 0 ? -1 : 1;
+    const yy = CENTER_Y + dir * (Math.abs(a) * 0.7 + ph * 70);
+    g.fillStyle = `rgba(107,104,96,${(1 - ph) * 0.9})`;
+    g.fillText(String((Math.floor(x * 7 + t * 5)) % 10), x + step / 2, yy);
+  }
+}
+
+function drawScan(scan) {
+  g.strokeStyle = ACCENT; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(scan, CENTER_Y - WAVE_H - 30); g.lineTo(scan, CENTER_Y + WAVE_H + 30); g.stroke();
+  g.fillStyle = ACCENT;
+  g.beginPath(); g.moveTo(scan - 12, CENTER_Y - WAVE_H - 42); g.lineTo(scan + 12, CENTER_Y - WAVE_H - 42); g.lineTo(scan, CENTER_Y - WAVE_H - 24); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(scan - 12, CENTER_Y + WAVE_H + 42); g.lineTo(scan + 12, CENTER_Y + WAVE_H + 42); g.lineTo(scan, CENTER_Y + WAVE_H + 24); g.closePath(); g.fill();
+}
+
+function drawBaseline() {
+  g.fillStyle = 'rgba(20,20,20,0.10)'; g.fillRect(M, CENTER_Y, W - 2*M, 2);
+}
+
+// typewriter helper
+function typeText(full, t, t0, dur) {
+  const p = clamp((t - t0) / dur);
+  const n = Math.max(1, Math.ceil(p * full.length));
+  return { p, shown: full.slice(0, n), done: p >= 1 };
+}
+
+// burned-in caption, shrink to fit one line
+function drawCaption(t) {
+  const seg = CAPS.find(x => t >= x.s && t < x.e);
+  if (!seg || t - seg.s < 0.15) return;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  let size = 34;
+  g.font = SANS(400, size);
+  let w = g.measureText(seg.text).width;
+  const maxW = W - 2*M;
+  if (w > maxW) { size = Math.floor(size * maxW / w); g.font = SANS(400, size); w = g.measureText(seg.text).width; }
+  // paper strip so bars never touch the text
+  g.fillStyle = PAPER; g.fillRect(M - 14, CAP_Y - size - 8, w + 28, size + 26);
+  g.fillStyle = INK;
+  g.fillText(seg.text, M, CAP_Y);
+}
+
+const STEP_ROWS = [
+  {w:'WAVE',   idx:'01', at:1.7},
+  {w:'SLICE',  idx:'02', at:2.3},
+  {w:'NUMBER', idx:'03', at:2.9},
+  {w:'WORD',   idx:'04', at:3.5},
+];
+const CARD_END = 2.25; // end card starts at t = 25.4 + 2.25 = 27.65
+
+const SCENES = {
+  s1(t, lt) {
+    headline(lt, [[{t:'Your phone'}], [{t:'does '}, {t:'not', a:true}, {t:' hear you.'}]]);
+
+    // flat line draws fast
+    const p = easeOut(clamp(lt / 0.32));
+    g.strokeStyle = INK; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(M, CENTER_Y); g.lineTo(lerp(M, W - M, p), CENTER_Y); g.stroke();
+    g.lineCap = 'butt';
+
+    // muted slash slams in across the flat line + ring
+    const sp = clamp((lt - 0.55) / 0.2);
+    if (sp > 0) {
+      const e = easeOut(sp);
+      g.save();
+      g.translate(W / 2, CENTER_Y);
+      g.scale(0.5 + 0.5 * e, 0.5 + 0.5 * e);
+      g.strokeStyle = ACCENT; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(-46, 46); g.lineTo(46, -46); g.stroke();
+      g.restore();
+    }
+    const sdt = t - 0.55;
+    if (sdt >= 0 && sdt < 0.6) {
+      g.save();
+      g.globalAlpha = 1 - sdt / 0.6;
+      g.strokeStyle = ACCENT; g.lineWidth = 4;
+      g.beginPath(); g.arc(W / 2, CENTER_Y, 30 + sdt * 320, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+    drawBaseline();
+    g.font = MONO(400, 26); g.fillStyle = MUTED; g.textAlign = 'left';
+    g.fillText('0 samples', M, CENTER_Y - WAVE_H - 30);
+
+    pulseRings(t, W / 2, CENTER_Y);
+
+    // curiosity gap question types in
+    const qT = lt - 1.7;
+    if (qT > 0) {
+      const full = 'So how does it know?';
+      const { shown, done } = typeText(full, lt, 1.7, 0.42);
+      g.font = SANS(600, 68); g.fillStyle = INK; g.textAlign = 'left';
+      const qy = CENTER_Y + WAVE_H + 150;
+      g.fillText(shown, M, qy);
+      const tw = g.measureText(shown).width;
+      if (!done) g.fillRect(tw + 8, qy - 54, 6, 62);
+      const up = clamp((qT - 0.45) / 0.4);
+      if (up > 0) { g.fillStyle = ACCENT; g.fillRect(M, qy + 16, 560 * easeOut(up), 5); }
+    }
+  },
+
+  s2(t, lt) {
+    headline(lt, [[{t:'Your voice is'}], [{t:'just a '}, {t:'wave.', a:true}]]);
+
+    const gp = easeOut(clamp(lt / 1.0));
+    const head = lerp(M, W - M, gp);
+    const amp = clamp(lt / 0.9);
+    g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round';
+    g.beginPath();
+    let started = false;
+    for (let x = M; x <= head; x += 4) {
+      const y = CENTER_Y - waveAmp(x, t) * amp;
+      if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
+    }
+    g.stroke();
+    drawBaseline();
+    pulseRings(t, W / 2, CENTER_Y);
+
+    const lp = clamp((lt - 1.2) / 0.3);
+    if (lp > 0) {
+      const e = easeOut(lp);
+      g.font = MONO(500, 34); g.fillStyle = ACCENT; g.textAlign = 'left';
+      const ly = CENTER_Y + WAVE_H + 96;
+      g.fillText('A WAVE', M, ly + (1 - e) * 14);
+      g.fillRect(M, ly + 16, 150 * e, 5);
+      g.font = MONO(400, 26); g.fillStyle = MUTED;
+      g.fillText('air pressure', M + 210, ly);
+    }
+  },
+
+  s3(t, lt) {
+    headline(lt, [[{t:'16,000', a:true}, {t:' slices'}], [{t:'a second.'}]]);
+
+    const scanP = clamp(lt / 4.9);
+    const scan = lerp(M, W - M, scanP);
+    drawWaveRight(scan, t, 1);
+    drawBars(scan, t, W - M);
+    drawDigits(scan, t);
+    pulseRings(t, scan, CENTER_Y);
+    drawScan(scan);
+    drawBaseline();
+
+    const samples = Math.round(16000 * clamp(lt / 4.6));
+    g.font = MONO(500, 34); g.fillStyle = INK; g.textAlign = 'left';
+    const cText = samples.toLocaleString('en-US');
+    const cy = CENTER_Y + WAVE_H + 96;
+    g.fillText(cText, M, cy);
+    const cw = g.measureText(cText).width;
+    g.font = MONO(400, 26); g.fillStyle = MUTED;
+    g.fillText(' measurements / second', M + cw, cy);
+
+    const labT = clamp((lt - 0.5) / 0.8);
+    if (labT > 0) {
+      g.save(); g.globalAlpha = labT * 0.9;
+      g.font = MONO(400, 22); g.fillStyle = MUTED; g.textAlign = 'right';
+      g.fillText('raw sound', W - M, CENTER_Y - WAVE_H - 30);
+      g.textAlign = 'left';
+      g.fillText('measured slices', M, CENTER_Y - WAVE_H - 30);
+      g.restore();
+    }
+  },
+
+  s4(t, lt) {
+    headline(lt, [[{t:'Numbers become'}], [{t:'words.', a:true}]]);
+
+    drawBars(W - M, t, W - M);
+    drawDigits(W - M, t);
+    drawBaseline();
+    pulseRings(t, W / 2, CENTER_Y);
+
+    g.font = MONO(400, 22); g.fillStyle = MUTED; g.textAlign = 'left';
+    g.fillText('numbers', M, CENTER_Y - WAVE_H - 30);
+    g.textAlign = 'right';
+    g.fillText('words', W - M, CENTER_Y - WAVE_H - 30);
+    g.textAlign = 'left';
+
+    // "hello" types in (lifted so the caption sits below)
+    const wT = clamp((t - 16.6) / 0.9);
+    if (wT > 0) {
+      const e = easeInOut(wT);
+      const full = 'hello';
+      const n = Math.max(1, Math.ceil(wT * full.length));
+      const shown = full.slice(0, n);
+      const baseY = CENTER_Y + WAVE_H + 150;
+      g.save();
+      g.translate(M, baseY);
+      const sc = 1.08 - 0.08 * e;
+      g.scale(sc, sc);
+      g.font = SANS(600, 84); g.fillStyle = INK;
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillText(shown, 0, 0);
+      g.fillStyle = ACCENT; g.fillRect(0, 16, 205 * e, 5);
+      if (wT < 1) {
+        const tw = g.measureText(shown).width;
+        g.fillRect(tw + 8, -60, 6, 68);
+      }
+      g.restore();
+    }
+  },
+
+  s5(t, lt) {
+    headline(lt, [[{t:'That is all'}], [{t:'it does.'}]]);
+
+    const rows = STEP_ROWS;
+    let active = -1;
+    for (let i = 0; i < rows.length; i++) if (lt >= rows[i].at) active = i;
+    const baseY = 700, gap = 190;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (lt < r.at) continue;
+      const p = easeOut(clamp((lt - r.at) / 0.2));
+      const dx = (1 - p) * 460;
+      const drift = (i === active) ? Math.sin(t * 3.0) * 3 : 0;
+      const y = baseY + i * gap + drift;
+      const isActive = (i === active);
+      g.save();
+      g.globalAlpha = isActive ? 1 : 0.30;
+      g.translate(dx, 0);
+      if (isActive) { g.fillStyle = ACCENT; g.fillRect(M - 26, y - 92, 12, 104); }
+      g.font = SANS(600, 118); g.fillStyle = isActive ? INK : MUTED;
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillText(r.w, M, y);
+      g.font = MONO(500, 30); g.fillStyle = isActive ? ACCENT : MUTED;
+      g.textAlign = 'right';
+      g.fillText(r.idx, W - M, y - 8);
+      g.restore();
+    }
+    g.fillStyle = 'rgba(20,20,20,0.10)';
+    for (let i = 0; i < 4; i++) g.fillRect(M, baseY + i * gap + 46, W - 2*M, 2);
+
+    // live wave strip under the rows (reacts to voice)
+    g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = INK;
+    g.beginPath();
+    let st = false;
+    for (let x = M; x <= W - M; x += 4) {
+      const y = 1420 - waveAmp(x, t) * 0.14;
+      if (!st) { g.moveTo(x, y); st = true; } else g.lineTo(x, y);
+    }
+    g.stroke();
+    pulseRings(t, W / 2, 1000);
+  },
+
+  s6(t, lt) {
+    headline(lt, [[{t:'Save it.'}], [{t:'Send it.', a:true}]]);
+
+    if (lt < CARD_END) {
+      // flat phone card with a calm bob
+      const bob = Math.sin(t * 2.2) * 4;
+      const x0 = 250, x1 = 830, y0 = 640 + bob, y1 = 1360 + bob;
+      const pop = easeOut(clamp(lt / 0.35));
+      g.save();
+      g.translate(540, 1000 + bob);
+      const ps = 0.94 + 0.06 * pop;
+      g.scale(ps, ps);
+      g.translate(-540, -1000);
+      g.fillStyle = PAPER; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.strokeStyle = INK; g.lineWidth = 5; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      g.font = MONO(400, 24); g.fillStyle = MUTED; g.textAlign = 'left';
+      g.fillText('messages', x0 + 36, y0 + 62);
+      g.font = SANS(600, 96); g.fillStyle = INK; g.textAlign = 'center';
+      g.fillText('hello', 540, 960 + bob);
+      g.fillStyle = ACCENT; g.fillRect(540 - 100, 982 + bob, 200, 5);
+
+      const btns = [
+        {x0:300, x1:520, label:'SAVE', done:'SAVED', tap:0.6},
+        {x0:560, x1:780, label:'SEND', done:'SENT',  tap:1.4},
+      ];
+      for (const b of btns) {
+        const dtTap = lt - b.tap;
+        const on = dtTap >= 0;
+        const dip = on ? Math.sin(clamp(dtTap / 0.16) * Math.PI) * 6 : 0;
+        const by0 = 1150 + bob + dip, by1 = 1240 + bob + dip;
+        g.fillStyle = on ? INK : PAPER;
+        g.fillRect(b.x0, by0, b.x1 - b.x0, by1 - by0);
+        g.strokeStyle = INK; g.lineWidth = 4;
+        g.strokeRect(b.x0, by0, b.x1 - b.x0, by1 - by0);
+        g.font = MONO(500, 30); g.fillStyle = on ? PAPER : INK;
+        g.textAlign = 'center';
+        g.fillText(on ? b.done : b.label, (b.x0 + b.x1) / 2, by0 + 56);
+        if (dtTap >= 0 && dtTap < 0.6) {
+          const k = dtTap / 0.6;
+          g.save();
+          g.globalAlpha = 1 - k;
+          g.strokeStyle = ACCENT; g.lineWidth = 3;
+          const rx = (b.x0 + b.x1) / 2, ry = (by0 + by1) / 2;
+          const hw = (b.x1 - b.x0) / 2 + k * 46, hh = (by1 - by0) / 2 + k * 46;
+          g.strokeRect(rx - hw, ry - hh, hw * 2, hh * 2);
+          g.restore();
+        }
+      }
+      g.restore();
+
+      pulseRings(t, 540, 1000);
+
+      // on-screen CTA
+      const cp = clamp((lt - 0.02) / 0.25);
+      if (cp > 0) {
+        const e = easeOut(cp);
+        g.font = MONO(500, 34); g.fillStyle = INK; g.textAlign = 'center';
+        g.fillText('SAVE  ·  SEND', 540, 1450 + (1 - e) * 14);
+        g.fillStyle = ACCENT; g.fillRect(540 - 130 * e, 1468, 260 * e, 5);
+      }
+    } else {
+      // end card: big handle, accent underline, flatline + slash (loops back to hook)
+      const et = lt - CARD_END;
+      const ep = easeOut(clamp(et / 0.3));
+      const baseY = 1000;
+      g.save();
+      g.translate(0, (1 - ep) * 30);
+      g.font = SANS(600, 106); g.fillStyle = INK; g.textAlign = 'center';
+      g.fillText('@latent_arch', 540, baseY);
+      g.fillStyle = ACCENT; g.fillRect(540 - 300 * ep, baseY + 26, 600 * ep, 6);
+      g.restore();
+
+      // flat line + slash motif
+      g.strokeStyle = INK; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(M, 1240); g.lineTo(W - M, 1240); g.stroke();
+      const sl = clamp(et / 0.25);
+      if (sl > 0) {
+        g.strokeStyle = ACCENT; g.lineWidth = 7;
+        const L = 34 * easeOut(sl);
+        g.beginPath(); g.moveTo(540 - L, 1240 + L); g.lineTo(540 + L, 1240 - L); g.stroke();
+      }
+      g.lineCap = 'butt';
+      // accent pulse at end card enter
+      if (et >= 0 && et < 0.6) {
+        g.save();
+        g.globalAlpha = 1 - et / 0.6;
+        g.strokeStyle = ACCENT; g.lineWidth = 3;
+        g.beginPath(); g.arc(540, 1240, 16 + et * 180, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+    }
+  },
+};
+
+window.render = (t) => {
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+
+  // top meta
+  g.font = MONO(400, 26); g.fillStyle = MUTED;
+  g.fillText('ai engineering / 03', M, 118);
+  g.textAlign = 'right';
+  g.fillText('latent_arch', W - M, 118);
+  g.textAlign = 'left';
+
+  const seg = SEGS.find(s => t >= s.s && t < s.e) || SEGS[SEGS.length - 1];
+  const lt = t - seg.s;
+
+  // whip-pan slide-in + small impact shake at each cut
+  const off = lt < 0.22 ? (1 - easeOut(lt / 0.22)) * 240 : 0;
+  const shake = lt < 0.16 ? Math.sin(lt * 120) * 8 * (1 - lt / 0.16) : 0;
+  g.save(); g.translate(off, shake);
+  SCENES[seg.id](t, lt);
+  g.restore();
+
+  // accent wipe bar on each cut
+  if (lt < 0.22) {
+    const k = lt / 0.22;
+    const bx = lerp(W * 0.15, W * 1.05, easeInOut(k));
+    g.fillStyle = ACCENT;
+    g.fillRect(bx, 0, 26, H);
+  }
+
+  // progress rail under the headline rule (safe zone, not bottom UI)
+  const ry = 466;
+  g.fillStyle = 'rgba(20,20,20,0.12)'; g.fillRect(M, ry, W - 2*M, 2);
+  const pw = (W - 2*M) * clamp(t / DUR);
+  g.fillStyle = ACCENT; g.fillRect(M, ry - 2, pw, 6);
+  for (const s of SEGS) {
+    const x = M + (W - 2*M) * (s.s / DUR);
+    const cur = (s.id === seg.id);
+    g.fillStyle = cur ? ACCENT : 'rgba(20,20,20,0.35)';
+    g.fillRect(x, ry - 8, 2, 18);
+  }
+
+  // burned-in caption in the safe zone
+  drawCaption(t);
+};
+
+window.TEXTS = (t) => {
+  const out = [];
+  const cs = CAPS.find(x => t >= x.s && t < x.e);
+  if (cs && t - cs.s >= 0.15) out.push({id:'cap'+cs.s, text:cs.text, x0:M, y0:1545, x1:W-M, y1:1600});
+
+  const HB = {y0:190, y1:400};
+  if (t >= 0.1 && t < 4.4) out.push({id:'h1', text:'Your phone does not hear you.', x0:M, ...HB, x1:W-M});
+  if (t >= 1.7 && t < 4.4) out.push({id:'q1', text:'So how does it know?', x0:M, y0:1410, x1:W-M, y1:1520});
+  if (t >= 4.45 && t < 7.6) out.push({id:'h2', text:'Your voice is just a wave.', x0:M, ...HB, x1:W-M});
+  if (t >= 5.6 && t < 7.6) out.push({id:'w2', text:'A WAVE', x0:M, y0:1410, x1:M+300, y1:1470});
+  if (t >= 7.6 && t < 13.4) out.push({id:'h3', text:'16,000 slices a second.', x0:M, ...HB, x1:W-M});
+  if (t >= 13.4 && t < 19.6) out.push({id:'h4', text:'Numbers become words.', x0:M, ...HB, x1:W-M});
+  if (t >= 16.6 && t < 19.6) out.push({id:'hello', text:'hello', x0:M, y0:1420, x1:M+260, y1:1520});
+  if (t >= 19.6 && t < 25.4) out.push({id:'h5', text:'That is all it does.', x0:M, ...HB, x1:W-M});
+  if (t >= 19.6) {
+    for (let i = 0; i < STEP_ROWS.length; i++) {
+      const r = STEP_ROWS[i];
+      if (t >= 19.6 + r.at && t < 25.4) {
+        const y = 700 + i * 190;
+        out.push({id:'row'+i, text:r.w, x0:M-20, y0:y-100, x1:W-M, y1:y+30});
+      }
+    }
+  }
+  if (t >= 25.4) out.push({id:'h6', text:'Save it. Send it.', x0:M, ...HB, x1:W-M});
+  if (t >= 25.42 && t < 27.65) out.push({id:'cta6', text:'SAVE · SEND', x0:390, y0:1440, x1:690, y1:1490});
+  if (t >= 27.65) out.push({id:'handle', text:'@latent_arch', x0:140, y0:880, x1:940, y1:1020});
+  return out;
+};
+
+const EV = [];
+const addEV = (t,type,extra={}) => EV.push(Object.assign({t,type}, extra));
+addEV(0.0,'cut');
+addEV(0.4,'vo',{id:'l1'});
+addEV(0.55,'sfx',{name:'pop',g:0.6});
+addEV(1.7,'sfx',{name:'click',g:0.5});
+addEV(4.4,'cut');
+addEV(4.6,'vo',{id:'l2'});
+addEV(5.6,'sfx',{name:'pop',g:0.5});
+addEV(7.6,'cut');
+addEV(7.7,'vo',{id:'l3'});
+addEV(13.4,'cut');
+addEV(13.5,'vo',{id:'l4'});
+addEV(16.6,'sfx',{name:'pop',g:0.8});
+addEV(16.85,'sfx',{name:'ding',g:0.35});
+addEV(19.6,'cut');
+addEV(19.8,'vo',{id:'l5'});
+addEV(21.3,'sfx',{name:'click',g:0.5});
+addEV(21.9,'sfx',{name:'click',g:0.5});
+addEV(22.5,'sfx',{name:'click',g:0.5});
+addEV(23.1,'sfx',{name:'click',g:0.5});
+addEV(25.4,'cut');
+addEV(25.5,'vo',{id:'l6'});
+addEV(26.0,'sfx',{name:'click',g:0.6});
+addEV(26.8,'sfx',{name:'click',g:0.6});
+addEV(27.62,'sfx',{name:'whoosh',g:0.5});
+addEV(27.68,'sfx',{name:'pop',g:0.6});
+EV.sort((a,b)=>a.t-b.t);
+window.EV = EV;
+
+await Promise.all([
+  document.fonts.load('400 40px "Archivo"'),
+  document.fonts.load('600 40px "Archivo"'),
+  document.fonts.load('400 40px "Plex Mono"'),
+  document.fonts.load('500 40px "Plex Mono"'),
+]);
+window.READY = true;
+</script></body></html>

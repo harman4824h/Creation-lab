@@ -1,0 +1,7 @@
+[
+  {"id": "l1", "text": "Your voice is a wave of air pressure.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l2", "text": "The phone measures it sixteen thousand times a second.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l3", "text": "Each slice becomes a number.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l4", "text": "A model turns those numbers into words.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l5", "text": "That is how your phone hears you.", "voice": "bm_george", "speed": 0.96}
+]

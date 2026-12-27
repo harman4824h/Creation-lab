@@ -1,0 +1,8 @@
+[
+  {"id": "l1", "text": "Your phone does not hear you.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l2", "text": "Your voice is just a wave.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l3", "text": "It cuts that wave into sixteen thousand tiny slices every second.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l4", "text": "Each slice becomes a number. A model turns the numbers into words.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l5", "text": "That is all it does. Wave. Slice. Number. Word.", "voice": "bm_george", "speed": 0.96},
+  {"id": "l6", "text": "Save this. Send it to someone who talks to their phone all day.", "voice": "bm_george", "speed": 0.96}
+]

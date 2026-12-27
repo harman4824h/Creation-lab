@@ -1,65 +1,43 @@
 # Creation-lab
 
-A skill that replicates the AI LABS (https://www.youtube.com/@AILABS-393) creation style 100%.
+A skill for building **code-drawn vertical Instagram Reels** in the flat editorial
+"voice-wave" style — paper background, one ink color, one red accent, real
+voice-driven motion, burned-in captions, an original score, and a verified
+Instagram publish step.
 
-## What it does
+This repo was rebuilt around the reels made for **@latent_arch** (V6, AI engineering):
+`voice-wave` (20 s) and `phone-hears` (30 s retention cut, the recommended start).
 
-When you use this skill, it produces content that matches AI LABS' output exactly:
-- Titles, structure, pacing, descriptions, chapters, hashtags
-- Sponsor integration, community engagement, motion-graphics treatment
-- Single-prompt full-playlist generation: give one topic word and get a complete multi-video course
+## What you get
 
-## Channel identity
+- `cinetic-studio-lab/SKILL.md` — the skill definition: visual DNA, retention
+  structure, pipeline, QA, and Instagram publishing rules.
+- `references/style.md` — colors, type, grid, motion vocabulary, ban list.
+- `references/retention.md` — the 30-second six-scene structure with timings,
+  SFX map, and the six fixes from the first build.
+- `references/pipeline.md` — every command from `lines.json` to a checked mp4.
+- `references/instagram.md` — publish flow, caption rules, and what failed.
+- `templates/` — a full working reel (`index.html`, `mix.py`, `build.sh`,
+  `lines.json`, `events.json`, `package.json`) to copy and edit.
+- `examples/voice-wave/` and `examples/phone-hears/` — the two built reels.
 
-- **Name:** AI LABS
-- **Handle:** @AILABS-393
-- **Channel ID:** UCelfWQr9sXVMTvBzviPGlFw
-- **Tagline:** your go-to source for the latest AI tools and models for coding
-- **Audience:** beginners to experienced developers; vibe coders; AI-assisted builders
+## Quick start
 
-## Video format
+1. Install the lemo-opuscar render library (`/home/v6/lemo-opuscar`).
+2. Copy `templates/` to a new folder, e.g. `reels/my-topic/`.
+3. Edit `lines.json` and the headlines in `index.html` to your topic.
+4. Run the voice step, then `build.sh` (mix → events → video → mux).
+5. Run the QA commands, view the still sheet, play the mp4.
+6. Publish with the Instagram steps in `references/instagram.md`.
 
-- 1920x1080, 60 fps progressive, H.264, Rec.709
-- 10-16 min standard, 20-28 min deep dive, 12-16 min news roundup
-- Shorts: 15-60 s, vertical 1080x1920
-- Thumbnail: 1280x720, <2 MB
+## Rules the skill enforces
 
-## Structure (exact, in order)
-
-1. Intro 0:00 — hook claim, name the problem, promise the fix
-2. The Problem 0:30-0:40 — pain point with real example
-3. Setup 1:30-2:00 — tools, accounts, prerequisites
-4. Step 1..N — numbered, each 1-3 min, each ends with visible result
-5. Sponsor 4:30-5:00 — mid-roll, ~45-60 s, natural integration
-6. Final Result — show finished output, recap in 3 bullets
-7. Outro — CTA: subscribe, join Discord, get resources, like/comment
-
-## Title patterns
-
-1. `[Company/Tool] Just [Released/Fixed/Solved] [The Greatest/Insane/Best] [Topic] [Ever/You Need To Try]`
-2. `How To [Do X] Better Than 90% Of People`
-3. `[N] [Hidden/Insane] [Features/Repos/Use Cases] [You Need To Try/To Actually 10x]`
-4. `[Tool] Makes [X] Easy Now` / `[Tool] Is Insane`
-5. `[Personal hook]: [Topic]`
-
-Rules: 60-75 characters, title case, include primary tool name, add urgency words.
-
-## Single-prompt playlist generation
-
-Give one word or phrase (e.g. "become AI-engineer") and the skill generates a full 5-12 module playlist:
-- Each module = long-form video + 3 Shorts + Reels + community poll + pinned comment
-- Playlist title, description, thumbnail, publish order
-- No clarification questions — the skill picks the curriculum itself
-
-## How to use
-
-1. Install the skill: copy `cinetic-studio-lab/SKILL.md` to `~/.claude/skills/cinetic-studio-lab/SKILL.md`
-2. Invoke with a single prompt: "become AI-engineer" or "make it like AI LABS"
-3. The skill generates the full content plan
-
-## Files
-
-- `cinetic-studio-lab/SKILL.md` — the skill definition (299 lines)
+- 1080×1920, 24 fps, −14 LUFS, peak under −1 dBFS, no black frames.
+- Voice `bm_george`, speed 0.96, English. Original score only.
+- No gradients, glow, particles, 3D, shadows, stock icons, emoji.
+- Burned-in captions in the safe zone (y ≈ 1588).
+- Plain `#` in Instagram captions — never `%23`.
+- Read the caption back after publishing and report it.
 
 ## License
 

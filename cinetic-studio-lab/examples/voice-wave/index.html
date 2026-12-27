@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>How your phone hears you</title>
+<style>
+@font-face{font-family:"Archivo";font-weight:400;src:url('/@film/node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:"Archivo";font-weight:600;src:url('/@film/node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:"Plex Mono";font-weight:400;src:url('/@film/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:"Plex Mono";font-weight:500;src:url('/@film/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2')}
+html,body{margin:0;background:#f1eee5}canvas{display:block}
+</style></head>
+<body><canvas id="c"></canvas><script type="module">
+const W = innerWidth, H = innerHeight;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const g = cv.getContext('2d');
+const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+const lerp = (a,b,t) => a + (b-a)*t;
+window.DUR = 20.0;
+const SANS = (w,s) => `${w} ${s}px "Archivo"`;
+const MONO = (w,s) => `${w} ${s}px "Plex Mono"`;
+
+const PAPER = '#f1eee5';
+const INK = '#141414';
+const MUTED = '#6b6860';
+const ACCENT = '#e8452c';
+const M = 90;
+
+const CENTER_Y = 1010;
+const WAVE_H = 320;
+
+// live wave shape (moves with time)
+function waveAmp(x, t) {
+  const xn = x / W; // 0..1
+  const env = 0.25 + 0.75 * Math.pow(Math.sin(Math.PI * clamp(xn)), 0.8);
+  const a = Math.sin(x * 0.021 + t * 2.4) * 0.5
+          + Math.sin(x * 0.047 - t * 1.9 + 1.3) * 0.3
+          + Math.sin(x * 0.013 + t * 1.3 + 0.7) * 0.2;
+  const breathe = 0.82 + 0.18 * Math.sin(t * 3.1 + xn * 6.0);
+  return a * env * WAVE_H * breathe;
+}
+
+window.render = (t) => {
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+
+  // top meta
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = MONO(400, 26); g.fillStyle = MUTED;
+  g.fillText('ai engineering / 03', M, 118);
+  g.textAlign = 'right';
+  g.fillText('latent_arch', W - M, 118);
+  g.textAlign = 'left';
+
+  // headline
+  g.font = SANS(600, 104); g.fillStyle = INK;
+  g.fillText('How your', M, 268);
+  g.fillText('phone hears you', M, 372);
+
+  // rule
+  g.fillStyle = 'rgba(20,20,20,0.14)'; g.fillRect(M, 430, W - 2*M, 2);
+
+  // scan position
+  const scanX = lerp(M, W - M, clamp((t - 0.4) / 15.0));
+  const scan = scanX;
+
+  // waveform: raw wave right of scan, discrete bars left of scan
+  g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round';
+  // right of scan: continuous line
+  g.beginPath();
+  let started = false;
+  for (let x = Math.max(scan, M); x <= W - M; x += 4) {
+    const y = CENTER_Y - waveAmp(x, t);
+    if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
+  }
+  g.stroke();
+
+  // left of scan: sampled vertical bars (= numbers), live
+  const step = 18;
+  for (let x = M; x < scan; x += step) {
+    const a = waveAmp(x, t);
+    const jitter = 1 + 0.18 * Math.sin(t * 9 + x * 0.05);
+    const grew = clamp((scan - x) / 120);
+    g.strokeStyle = INK; g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(x + step/2, CENTER_Y - a * grew * jitter);
+    g.lineTo(x + step/2, CENTER_Y + a * grew * jitter);
+    g.stroke();
+  }
+
+  // digits fly off the measured slices
+  g.font = MONO(400, 18); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  for (let x = M + step * 2; x < scan; x += step * 3) {
+    const ph = (t * 1.4 + x * 0.013) % 1;
+    const a = waveAmp(x, t);
+    const dir = a >= 0 ? -1 : 1;
+    const yy = CENTER_Y + dir * (Math.abs(a) * 0.7 + ph * 70);
+    g.fillStyle = `rgba(107,104,96,${(1 - ph) * 0.9})`;
+    g.fillText(String((Math.floor(x * 7 + t * 5)) % 10), x + step / 2, yy);
+  }
+
+  // pulse ring at each voice beat
+  for (const ev of [0.3, 4.0, 8.0, 11.6, 15.4]) {
+    const dt = t - ev;
+    if (dt >= 0 && dt < 0.7) {
+      const r = 16 + dt * 150;
+      g.save();
+      g.globalAlpha = 1 - dt / 0.7;
+      g.strokeStyle = ACCENT; g.lineWidth = 3;
+      g.beginPath(); g.arc(scan, CENTER_Y, r, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+  }
+
+  // scan line (single accent) with end markers
+  g.strokeStyle = ACCENT; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(scan, CENTER_Y - WAVE_H - 30); g.lineTo(scan, CENTER_Y + WAVE_H + 30); g.stroke();
+  g.fillStyle = ACCENT;
+  g.beginPath(); g.moveTo(scan - 12, CENTER_Y - WAVE_H - 42); g.lineTo(scan + 12, CENTER_Y - WAVE_H - 42); g.lineTo(scan, CENTER_Y - WAVE_H - 24); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(scan - 12, CENTER_Y + WAVE_H + 42); g.lineTo(scan + 12, CENTER_Y + WAVE_H + 42); g.lineTo(scan, CENTER_Y + WAVE_H + 24); g.closePath(); g.fill();
+
+  // baseline
+  g.fillStyle = 'rgba(20,20,20,0.10)'; g.fillRect(M, CENTER_Y, W - 2*M, 2);
+
+  // counter (ticks every frame)
+  const samples = Math.round(16000 * clamp((t - 0.3) / 14.0));
+  g.font = MONO(500, 34); g.fillStyle = INK;
+  const cText = samples.toLocaleString('en-US');
+  g.textAlign = 'left';
+  g.fillText(cText, M, CENTER_Y + WAVE_H + 96);
+  const cw = g.measureText(cText).width;
+  g.font = MONO(400, 26); g.fillStyle = MUTED;
+  g.fillText(' measurements / second', M + cw, CENTER_Y + WAVE_H + 96);
+
+  // recognized word: typewriter reveal, accent underline draw, scale pop
+  const wordT = clamp((t - 11.0) / 0.9);
+  if (wordT > 0) {
+    const e = wordT * wordT * (3 - 2 * wordT);
+    const full = 'hello';
+    const n = Math.max(1, Math.ceil(wordT * full.length));
+    const shown = full.slice(0, n);
+    const baseY = CENTER_Y + WAVE_H + 210;
+    g.save();
+    g.translate(M, baseY);
+    const sc = 1.08 - 0.08 * e;
+    g.scale(sc, sc);
+    g.font = SANS(600, 76); g.fillStyle = INK;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillText(shown, 0, 0);
+    // accent underline draws from left
+    const uw = 190 * e;
+    g.fillStyle = ACCENT; g.fillRect(0, 16, uw, 5);
+    // blinking cursor after the word while it types
+    if (wordT < 1) {
+      const tw = g.measureText(shown).width;
+      g.fillRect(tw + 8, -54, 6, 62);
+    }
+    g.restore();
+  }
+  const labT = clamp((t - 4.0) / 1.0);
+  if (labT > 0) {
+    g.save(); g.globalAlpha = labT * 0.9;
+    g.font = MONO(400, 22); g.fillStyle = MUTED; g.textAlign = 'right';
+    g.fillText('raw sound', W - M, CENTER_Y - WAVE_H - 30);
+    g.textAlign = 'left';
+    g.fillText('measured slices', M, CENTER_Y - WAVE_H - 30);
+    g.restore();
+  }
+};
+
+window.TEXTS = (t) => {
+  const segs = [
+    {s:0.0, e:3.9, text:'Your voice is a wave of air pressure.'},
+    {s:3.9, e:7.9, text:'The phone measures it sixteen thousand times a second.'},
+    {s:7.9, e:11.5, text:'Each slice becomes a number.'},
+    {s:11.5, e:15.3, text:'A model turns those numbers into words.'},
+    {s:15.3, e:20.0, text:'That is how your phone hears you.'},
+  ];
+  const seg = segs.find(x => t >= x.s && t < x.e);
+  if (!seg || t - seg.s < 0.2) return [];
+  return [{id:'cap'+seg.s, text:seg.text, x0:M, y0:H-190, x1:W-M, y1:H-120, pass:true}];
+};
+
+const EV = [];
+const addEV = (t,type,extra={}) => EV.push(Object.assign({t,type}, extra));
+addEV(0.3,'vo',{id:'l1'});
+addEV(4.0,'vo',{id:'l2'});
+addEV(8.0,'vo',{id:'l3'});
+addEV(11.6,'vo',{id:'l4'});
+addEV(15.4,'vo',{id:'l5'});
+EV.sort((a,b)=>a.t-b.t);
+window.EV = EV;
+
+await Promise.all([
+  document.fonts.load('400 40px "Archivo"'),
+  document.fonts.load('600 40px "Archivo"'),
+  document.fonts.load('400 40px "Plex Mono"'),
+  document.fonts.load('500 40px "Plex Mono"'),
+]);
+window.READY = true;
+</script></body></html>
