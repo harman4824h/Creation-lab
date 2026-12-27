@@ -1,5 +1,5 @@
 ---
-name: cinetic-studio-lab
+name: creation-lab
 description: Build code-drawn vertical Instagram Reels (1080x1920, 24 fps) in the flat editorial voice-wave style — paper background, ink type, one accent, real voice-driven motion, burned-in captions, scored SFX, and a verified Instagram publish step. Use when the user wants an AI-engineering explainer reel for @latent_arch, "voice-wave style", a 30-second retention cut, "make a reel like How your phone hears you", or asks to post a reel to Instagram. Covers script → voice → events → mix → render → QA → publish, with the exact files, commands, style tokens, and the mistakes from the first builds.
 ---
 

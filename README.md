@@ -10,7 +10,7 @@ This repo was rebuilt around the reels made for **@latent_arch** (V6, AI enginee
 
 ## What you get
 
-- `cinetic-studio-lab/SKILL.md` — the skill definition: visual DNA, retention
+- `creation-lab/SKILL.md` — the skill definition: visual DNA, retention
   structure, pipeline, QA, and Instagram publishing rules.
 - `references/style.md` — colors, type, grid, motion vocabulary, ban list.
 - `references/retention.md` — the 30-second six-scene structure with timings,
