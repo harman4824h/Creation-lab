@@ -1,4 +1,4 @@
-# cinetic-studio-lab
+# Creation-lab
 
 A skill that replicates the AI LABS (https://www.youtube.com/@AILABS-393) creation style 100%.
 
